@@ -88,7 +88,7 @@ button:disabled{cursor:default;opacity:.5}
 .card.no b{color:#a8957f}
 .r1{color:#3f8fd0!important}.r2{color:#b45fd6!important}.r3{color:#e0902a!important}.r4{color:#8c8c8c!important}
 .tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
-.tabs .btn{box-shadow:none;background:#f3ead8}
+.tabs .btn{box-shadow:none;background:#f3ead8}.tabs .btn[hidden]{display:none}
 .tabs .btn[aria-selected=true]{background:var(--ink);color:#fff}
 .mo{background:#f3ead8;border-radius:18px;padding:10px 14px;margin:0 0 14px;font-family:Fredoka,sans-serif;font-weight:500}
 .mo b{color:#8b5e3c}
@@ -153,7 +153,7 @@ body.talk #chat{visibility:hidden}
 
 <div id="top">
   <div id="info" class="panel"><b id="zone">Whisker Bay</b><span id="clock">…</span> · <span id="net">Sailing solo</span>
-    <div id="money"><i title="Shells"><svg class="shell" viewBox="0 0 24 24"><path d="M12 3C6 3 2 8 3 14l9 7 9-7c1-6-3-11-9-11z" fill="#f7a8a0" stroke="#c9786f" stroke-width="1.5"/><path d="M12 4v16M7 6l3 13M17 6l-3 13" stroke="#c9786f" stroke-width="1.2" fill="none"/></svg><span id="shells">0</span></i><i>Bucket <span id="bucket">0/8</span></i></div>
+    <div id="money"><i title="Shells"><svg class="shell" viewBox="0 0 24 24"><path d="M12 3C6 3 2 8 3 14l9 7 9-7c1-6-3-11-9-11z" fill="#f7a8a0" stroke="#c9786f" stroke-width="1.5"/><path d="M12 4v16M7 6l3 13M17 6l-3 13" stroke="#c9786f" stroke-width="1.2" fill="none"/></svg><span id="shells">0</span></i><i>Bucket <span id="bucket">0/8</span></i><i id="buffs" style="color:#b0762a"></i></div>
   </div>
   <div id="tools">
     <button class="btn" id="bShop" hidden title="Visit the shop (E)">Shop</button>
@@ -192,8 +192,8 @@ body.talk #chat{visibility:hidden}
 
 <div class="modal" id="sM"><div class="panel" role="dialog" aria-labelledby="sH">
   <div class="mhead"><div><h2 id="sH">Tackle &amp; Trade</h2><p class="sub"><span id="sShells">0</span> shells in your pocket</p></div><button class="btn x" data-close aria-label="Close">✕</button></div>
-  <div class="mo"><b>Mo:</b> <span id="moLine"></span></div>
-  <div class="tabs" role="tablist"><button class="btn" data-tab="sell" role="tab">Sell fish</button><button class="btn" data-tab="up" role="tab">Upgrades</button><button class="btn" data-tab="style" role="tab">Style</button></div>
+  <div class="mo"><b id="moWho">Mo:</b> <span id="moLine"></span></div>
+  <div class="tabs" role="tablist"><button class="btn" data-tab="sell" role="tab">Sell fish</button><button class="btn" data-tab="up" role="tab">Upgrades</button><button class="btn" data-tab="style" role="tab">Style</button><button class="btn" data-tab="supply" role="tab">Supplies</button><button class="btn" data-tab="rare" role="tab">Rare hats</button></div>
   <div id="sBody"></div>
 </div></div>
 
@@ -211,7 +211,7 @@ body.talk #chat{visibility:hidden}
   <div class="pvslot" id="tSlot"><canvas id="pv"></canvas></div>
   <label for="tName">Your cat's name</label><input id="tName" class="namein" maxlength="14" placeholder="Mochi">
   <button class="btn go" id="go">Set sail</button>
-  <div class="keys">Move with WASD or the arrow keys, or hold the mouse or a finger on the water. Hold Space or the green button to cast. Press when the bobber dips, then hold anywhere to reel. E opens Mo's shop at the dock, J the journal, B the bay board, H the horn and P photo mode. Follow the gold Sparkle marker to find treasure.</div>
+  <div class="keys">Move with WASD or the arrow keys, or hold the mouse or a finger on the water. Hold Space or the green button to cast. Press when the bobber dips, then hold anywhere to reel. E opens Mo's shop at the dock, J the journal, B the bay board, H the horn and P photo mode. Follow the gold Sparkle marker to find treasure, and visit the shops on the two small islands.</div>
 </div></div>
 <div id="err" hidden>The 3D engine could not load. Check your connection and reload the page.</div>
 
@@ -247,7 +247,9 @@ const put=(p,m)=>(p.add(m),m);
 const FUR=[['Cream','#fbeed7',0],['Ginger','#f4a95c',0],['Smoke','#bfc2cc',0],['Midnight','#4d4856',0],['Snow','#ffffff',0],['Cocoa','#a8795a',0]];
 const COAT=[['Sunny','#ffcf3f',0],['Cherry','#ef6b5b',0],['Sky','#5aa9e6',200],['Mint','#6fd3a8',200],['Bubblegum','#f59ac0',250],['Lilac','#b49ae8',250],['Forest','#4f8a5b',400],['Midnight','#33405e',400]];
 const BOAT=[['Oak','#b9824f',0],['Seashell','#f4f1ea',300],['Tomato','#d9614f',300],['Lagoon','#3fa7a0',400],['Navy','#3d5a8a',400],['Sunflower','#f2c14e',600]];
-const HATS=[['Rain hat',0],['Sailor cap',300],['Knit beanie',450],['Straw hat',500],['Flower crown',650],['Frog hat',1200],['Captain hat',2500]];
+const HATS=[['Rain hat',0],['Sailor cap',300],['Knit beanie',450],['Straw hat',500],['Flower crown',650],['Frog hat',1200],['Captain hat',2500],['Pirate hat',1800],['Wizard hat',3000],['Gold crown',5000]];
+const HATSHOP={7:'gull',8:'gull',9:'gull'};const shopOf=(key,i)=>key==='hat'&&HATSHOP[i]||'mo';
+const SUPPLY=[{k:'lure',n:'Lucky lure',cost:150,d:'Your next 10 bites are far more likely to be rare fish, and twice as likely to be golden.'},{k:'chum',n:'Coconut chum',cost:120,d:'Fish find your bobber much faster for 10 minutes.'},{k:'map',n:'Treasure map',cost:400,d:'Marks a fresh sparkling treasure spot on the sea right now.'}];
 const UPG=[
  {k:'rod',n:'Rod',lv:['Twig rod','Bamboo rod','Fiberglass rod','Starlight rod'],c:[0,300,1200,4000],d:'Casts farther and reels in faster.'},
  {k:'line',n:'Fishing line',lv:['Cotton line','Braided line','Silk line','Moonthread'],c:[0,250,1000,3500],d:'Wider green zone, and it snaps less.'},
@@ -295,12 +297,13 @@ const RNAME=['Common','Uncommon','Rare','Legendary','Junk'];const rname=sp=>sp.i
 const BUD=[['No buddy',0],['Duckling',600],['Crab',900],['Seagull',1400],['Baby whale',2200]];
 const TITLES=[[0,'Deckhand'],[5,'Angler'],[10,'Skipper'],[18,'Captain'],[26,'Sea Legend']];const titleFor=n=>{let t=TITLES[0][1];for(const x of TITLES)if(n>=x[0])t=x[1];return t};
 const ZNAME={shallows:'The shallows',reef:'Coral reef',sea:'Open sea',trench:'The deep trench'};
-function price(it){const sp=FBY[it.sp];if(!sp)return 0;const base=sp.r===4?({boot:3,can:2,mitten:6,bottle:90,chest:320}[sp.id]||2):[12,40,150,800][sp.r];const u=clamp((it.size-sp.min)/Math.max(1,sp.max-sp.min),0,1);return Math.round(base*(.8+.7*u))}
+function price(it){return price0(it)*(it.g?5:1)}
+function price0(it){const sp=FBY[it.sp];if(!sp)return 0;const base=sp.r===4?({boot:3,can:2,mitten:6,bottle:90,chest:320}[sp.id]||2):[12,40,150,800][sp.r];const u=clamp((it.size-sp.min)/Math.max(1,sp.max-sp.min),0,1);return Math.round(base*(.8+.7*u))}
 
 const dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
 function todayOrders(){const d=dayNo(),pool=FISH.filter(f=>f.r<=2),out=[];for(let k=0;out.length<3&&k<60;k++){const f=pool[Math.floor(hash(d,k+11)*pool.length)];if(!out.includes(f.id))out.push(f.id)}
   if(!save.orders||save.orders.day!==d)save.orders={day:d,done:[]};return out}
-function quoteItems(idx){const o=todayOrders(),claimed=new Set();let tot=0;for(const i of idx){const it=save.bucket[i];if(!it)continue;const bonus=o.includes(it.sp)&&!save.orders.done.includes(it.sp)&&!claimed.has(it.sp);if(bonus)claimed.add(it.sp);tot+=price(it)*(bonus?2:1)}return{tot,claimed}}
+function quoteItems(idx){const o=todayOrders(),claimed=new Set();let tot=0;for(const i of idx){const it=save.bucket[i];if(!it)continue;const bonus=curShop==='mo'&&o.includes(it.sp)&&!save.orders.done.includes(it.sp)&&!claimed.has(it.sp);if(bonus)claimed.add(it.sp);tot+=price(it)*(bonus?2:1)*(curShop==='gull'&&FBY[it.sp].r===4&&it.sp!=='chest'?5:1)}return{tot,claimed}}
 const quoteAll=idx=>quoteItems(idx).tot;
 function sellIdx(idx){const q=quoteItems(idx);for(const sp of q.claimed)save.orders.done.push(sp);save.bucket=save.bucket.filter((_,i)=>!idx.includes(i));save.shells+=q.tot;persist();return{tot:q.tot,n:q.claimed.size}}
 const MILES=[[5,150],[10,400],[15,800],[20,1500],[25,3000],[FISH.length,6000]];
@@ -332,8 +335,9 @@ function solid(x,y,pad=0){
 
 /* ---------- save ---------- */
 const KEY='whiskerbay.v1';
-let save={spark:-1,cat:{name:'',fur:0,coat:0,boat:0,hat:0,bud:0},log:{},total:0,shells:0,bucket:[],miles:[],orders:null,up:{rod:0,line:0,bait:0,bucket:0,boat:0},own:{hat:[0],coat:[0,1],boat:[0],bud:[0]}};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.cat){save=Object.assign(save,s);save.cat=Object.assign({name:'',fur:0,coat:0,boat:0,hat:0,bud:0},s.cat);save.up=Object.assign({rod:0,line:0,bait:0,bucket:0,boat:0},s.up||{});save.own=Object.assign({hat:[0],coat:[0,1],boat:[0],bud:[0]},s.own||{});if(!Array.isArray(save.bucket))save.bucket=[];save.bucket=save.bucket.filter(it=>it&&FBY[it.sp]&&isFinite(it.size));save.shells=Math.max(0,+save.shells||0);save.log=save.log||{};if(!Array.isArray(save.miles))save.miles=[];if(!save.orders||!Array.isArray(save.orders.done))save.orders=null}}catch(e){}
+let curShop='mo';
+let save={buff:{lure:0,chum:0},spark:-1,cat:{name:'',fur:0,coat:0,boat:0,hat:0,bud:0},log:{},total:0,shells:0,bucket:[],miles:[],orders:null,up:{rod:0,line:0,bait:0,bucket:0,boat:0},own:{hat:[0],coat:[0,1],boat:[0],bud:[0]}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.cat){save=Object.assign(save,s);save.cat=Object.assign({name:'',fur:0,coat:0,boat:0,hat:0,bud:0},s.cat);save.up=Object.assign({rod:0,line:0,bait:0,bucket:0,boat:0},s.up||{});save.own=Object.assign({hat:[0],coat:[0,1],boat:[0],bud:[0]},s.own||{});if(!Array.isArray(save.bucket))save.bucket=[];save.bucket=save.bucket.filter(it=>it&&FBY[it.sp]&&isFinite(it.size));save.shells=Math.max(0,+save.shells||0);save.log=save.log||{};if(!Array.isArray(save.miles))save.miles=[];save.buff=Object.assign({lure:0,chum:0},s.buff||{});if(!save.orders||!Array.isArray(save.orders.done))save.orders=null}}catch(e){}
 for(const k of['coat','boat','hat','bud'])if(!save.own[k].includes(save.cat[k]))save.own[k].push(save.cat[k]);
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const cap=()=>CAP[save.up.bucket]||8;
@@ -345,6 +349,11 @@ let shadows=[],started=false,mySay=null,mySayUntil=0,myHold=null,T=0;
 const keys={};let steer=null,holdAny=false;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 if(TOUCH){const k=document.querySelector('#title .keys');if(k)k.textContent='Drag a finger on the water to row. Hold the green Cast button, then let go to throw your line. Tap when the bobber dips, then hold anywhere to reel. Tap Shop at the dock to visit Mo. Follow the gold Sparkle marker to find treasure.';const bp=document.getElementById('bPhoto');if(bp)bp.textContent='Photo mode'}
+const SHOPS={mo:{name:'Tackle & Trade',who:'Mo',place:'Whisker Bay dock',tabs:['sell','up','style'],lines:null},
+  coco:{name:'Coco’s Beach Hut',who:'Coco',place:'Coconut Cove',tabs:['sell','supply'],lines:['Squawk! Fresh bait, lucky lures, maps to treasure!','Coco has what the fish want. Coco always does.','Sun, sand and shiny lures. Take your pick, sailor!']},
+  gull:{name:'Gull’s Roost Curios',who:'Old Pell',place:'Gull’s Roost',tabs:['sell','rare'],lines:['Boots, cans, soggy mittens... I pay five times what Mo does for junk.','Ahh, a collector knows treasure when it smells like seaweed.','Rare hats for rare cats. Have a look.']}};
+const chumOn=()=>save.buff.chum>Date.now();
+function whichShop(){if(nearShop())return'mo';if(Math.hypot(pl.x-620,pl.y-520)<270)return'coco';if(Math.hypot(pl.x-2500,pl.y-440)<250)return'gull';return null}
 const nearShop=()=>Math.hypot(pl.x-1600,pl.y-1510)<120||(pl.y>1300&&pl.y<1500&&Math.abs(pl.x-1600)<95);
 
 /* ---------- time + weather ---------- */
@@ -501,7 +510,7 @@ const lhLight=new T3.PointLight(0xfff0b0,0,60);lhLight.position.set(P(LH.x),hAll
 const shopG=at(SHOP.x,SHOP.y);
 shopG.add(mesh(new T3.BoxGeometry(7,3.8,5),'#f3e6cf',0,1.9,0));
 shopG.add(mesh(new T3.BoxGeometry(7.4,.4,5.4),'#b8875a',0,.2,0));
-{const roof=mesh(new T3.ConeGeometry(5.6,2.8,4),'#d9614f',0,5.2,0);roof.rotation.y=Math.PI/4;roof.scale.set(1.05,1,.8);shopG.add(roof)}
+{const rg=new T3.Group();rg.position.set(0,5.2,0);rg.scale.set(1.03,1,.78);const roof=mesh(new T3.ConeGeometry(5.6,2.8,4),'#d9614f');roof.rotation.y=Math.PI/4;rg.add(roof);shopG.add(rg);shopG.add(mesh(new T3.BoxGeometry(8.1,.18,6.1),'#b84f40',0,3.85,0))}
 for(let i=0;i<7;i++){const a=mesh(new T3.BoxGeometry(1,.12,1.8),i%2?'#ffffff':'#3fa7a0',-3+i,3.35,3.2);a.rotation.x=.35;shopG.add(a)}
 shopG.add(mesh(new T3.BoxGeometry(5,1.2,.9),'#a8743f',0,.9,2.95));
 shopG.add(mesh(new T3.BoxGeometry(5.2,.2,1.1),'#c18d5a',0,1.55,2.95));
@@ -546,6 +555,22 @@ const fireLight=new T3.PointLight(0xff9a40,0,24);fireLight.position.set(P(FIRE.x
 // islets
 palm(600,480,1);palm(660,540,.8);
 {const g=at(560,560);g.add(mesh(new T3.CylinderGeometry(.08,.08,3,5),'#eeeeee',0,1.5,0));g.add(mesh(new T3.ConeGeometry(2.2,.9,8),'#ef6b5b',0,3.1,0));g.add(mesh(new T3.BoxGeometry(1.4,.05,2.4),'#5aa9e6',1.4,.05,.6))}
+const coco=new T3.Group(),pell=new T3.Group();
+{const g=at(640,500);g.rotation.y=-.35;g.add(mesh(new T3.BoxGeometry(3.4,2.3,2.6),'#d9b37a',0,1.15,0));g.add(mesh(new T3.ConeGeometry(3.1,1.9,6),'#c9a24e',0,3.25,0));g.add(mesh(new T3.BoxGeometry(3.6,.2,.9),'#a8743f',0,1.1,1.6));
+  for(const sx of[-1.6,1.6])g.add(mesh(new T3.CylinderGeometry(.1,.1,2.4,5),'#8f6b45',sx,1.2,1.9));
+  {const sg=new T3.Mesh(new T3.PlaneGeometry(3,.7),new T3.MeshPhongMaterial({map:textTex(['Coco’s Hut'],384,90,'#fff6dc','#b0562a',58)}));sg.position.set(0,2.55,1.95);g.add(sg)}
+  for(let i=0;i<3;i++)g.add(mesh(new T3.IcosahedronGeometry(.22,0),['#f2c14e','#ef6b5b','#6fd3a8'][i],-.9+i*.9,1.4,1.6));
+  put(g,mesh(new T3.BoxGeometry(.7,.1,2.6),'#5aa9e6',2.4,1.3,.3)).rotation.x=Math.PI/2-.2;
+  coco.position.set(0,1.25,1.1);g.add(coco);coco.add(mesh(new T3.IcosahedronGeometry(.5,0),'#3fbf6a',0,.5,0));coco.children[0].scale.set(.9,1.2,.9);coco.add(mesh(new T3.IcosahedronGeometry(.36,0),'#e8553d',0,1.25,.05));put(coco,mesh(new T3.ConeGeometry(.14,.4,4),'#f2c14e',0,1.2,.42)).rotation.x=Math.PI/2+.5;coco.add(mesh(new T3.BoxGeometry(.07,.07,.05),'#2b2230',.2,1.35,.3),mesh(new T3.BoxGeometry(.07,.07,.05),'#2b2230',-.2,1.35,.3));coco.add(mesh(new T3.BoxGeometry(.2,.7,.5),'#2f8fd0',.5,.5,-.1),mesh(new T3.BoxGeometry(.2,.7,.5),'#2f8fd0',-.5,.5,-.1));
+  const lamp=mesh(new T3.BoxGeometry(.3,.4,.3),lampMat,-1.6,2.6,1.9);g.add(lamp)}
+{const g=at(2515,452);g.rotation.y=.25;for(const sx of[-1.2,1.2])for(const sz of[-.9,.9])g.add(mesh(new T3.CylinderGeometry(.12,.14,1.6,5),'#6e4a2a',sx,.8,sz));
+  g.add(mesh(new T3.BoxGeometry(3.2,.2,2.6),'#8f6b45',0,1.6,0));g.add(mesh(new T3.BoxGeometry(2.8,2,2),'#7d93a8',0,2.7,-.2));put(g,mesh(new T3.BoxGeometry(3.3,.18,2.7),'#c0503f',0,3.85,-.1)).rotation.x=.14;
+  g.add(mesh(new T3.BoxGeometry(2.2,.9,.12),'#39485a',0,2.8,.82));g.add(mesh(new T3.BoxGeometry(2.6,.16,.6),'#a8743f',0,2.25,1));
+  {const sg=new T3.Mesh(new T3.PlaneGeometry(2.9,.62),new T3.MeshPhongMaterial({map:textTex(['Gull’s Roost'],384,82,'#eef3f7','#39485a',54)}));sg.position.set(0,4.45,.6);g.add(sg)}
+  g.add(mesh(new T3.CylinderGeometry(.07,.07,3.4,5),'#e8dcc4',1.35,5.2,-.9));g.add(mesh(new T3.BoxGeometry(.9,.5,.05),'#f2c14e',1.82,6.6,-.9));
+  g.add(mesh(new T3.CylinderGeometry(.3,.3,.5,6),'#7b5a3c',-.9,2.55,1));g.add(mesh(new T3.IcosahedronGeometry(.18,0),'#b0b7bf',.9,2.45,1.05));
+  pell.position.set(0,2.35,.75);g.add(pell);pell.add(mesh(new T3.IcosahedronGeometry(.5,0),'#f4f1ea',0,.5,0));pell.add(mesh(new T3.CylinderGeometry(.14,.2,.7,5),'#f4f1ea',0,1.1,.1));pell.add(mesh(new T3.IcosahedronGeometry(.3,0),'#f4f1ea',0,1.55,.15));put(pell,mesh(new T3.ConeGeometry(.2,1,4),'#f2a23a',0,1.38,.7)).rotation.x=Math.PI/2+.35;pell.add(mesh(new T3.BoxGeometry(.07,.07,.05),'#2b2230',.17,1.65,.38),mesh(new T3.BoxGeometry(.07,.07,.05),'#2b2230',-.17,1.65,.38));pell.add(mesh(new T3.CylinderGeometry(.34,.34,.1,8),'#33405e',0,1.82,.12),mesh(new T3.CylinderGeometry(.22,.24,.24,8),'#33405e',0,1.95,.12));
+  g.add(mesh(new T3.BoxGeometry(.3,.4,.3),lampMat,-1.25,3.4,.95))}
 rock(2480,420,1.8,'#a3aab0',hAll(2480,420));rock(2520,455,1.3,'#8e979e',hAll(2520,455));rock(2455,465,1,'#b3b8bc',hAll(2455,465));
 const gullSit=new T3.Group();gullSit.position.set(P(2480),hAll(2480,420)+1.2,P(420));scene.add(gullSit);gullSit.add(mesh(new T3.IcosahedronGeometry(.45,0),'#ffffff'));gullSit.add(mesh(new T3.IcosahedronGeometry(.3,0),'#ffffff',.35,.35,0));put(gullSit,mesh(new T3.ConeGeometry(.08,.3,4),'#ffb347',.65,.35,0)).rotation.z=-Math.PI/2;
 
@@ -564,7 +589,7 @@ function makeRig(c){
   boat.add(mesh(hullGeo(.8,.9,.86),'#c99561',0,.12,-.1));
   boat.add(mesh(new T3.BoxGeometry(2.3,.16,.6),'#a8743f',0,.62,-1.5));boat.add(mesh(new T3.BoxGeometry(2.1,.16,.55),'#a8743f',0,.62,1.3));
   if(eng<2)for(const s of[-1,1]){const o=mesh(new T3.CylinderGeometry(.07,.07,4.6,4),'#d0a070',s*1.6,.4,-.2);o.rotation.set(.25,0,s*1.25);boat.add(o)}
-  if(eng>=2){boat.add(mesh(new T3.CylinderGeometry(.09,.11,6.5,5),'#e8dcc4',0,3.6,1.7));const sg=new T3.BufferGeometry();sg.setAttribute('position',new T3.Float32BufferAttribute([0,6.6,1.65,0,1.2,1.65,0,1.4,-1.4],3));sg.computeVertexNormals();boat.add(mesh(sg,'#fffaf0',0,0,0,{side:T3.DoubleSide}))}
+  if(eng>=2){boat.add(mesh(new T3.CylinderGeometry(.09,.11,6.5,5),'#e8dcc4',0,3.6,1.75));boat.add(mesh(new T3.BoxGeometry(.05,.4,.8),paint,0,6.6,1.3));const sg=new T3.BufferGeometry();sg.setAttribute('position',new T3.Float32BufferAttribute([0,6.3,1.82,0,1.25,1.82,0,1.15,3.45],3));sg.computeVertexNormals();boat.add(mesh(sg,'#fffaf0',0,0,0,{side:T3.DoubleSide}))}
   if(eng>=3){boat.add(mesh(new T3.BoxGeometry(.8,.9,.8),'#6b7480',0,.8,-3.4));boat.add(mesh(new T3.CylinderGeometry(.06,.06,1.2,4),'#4a4a58',0,-.1,-3.5))}
   boat.add(mesh(new T3.CylinderGeometry(.06,.06,3,4),'#5a4a3a',-.9,1.9,-2.6));
   const lantern=mesh(new T3.BoxGeometry(.45,.55,.45),lampMat,-.9,3.4,-2.6);boat.add(lantern);
@@ -586,6 +611,9 @@ function makeRig(c){
   else if(hat===3){Hh.add(mesh(new T3.CylinderGeometry(2.1,2.2,.1,12),'#e8c77a',0,.15,0));Hh.add(mesh(new T3.CylinderGeometry(.95,1.05,.75,10),'#e8c77a',0,.55,0));Hh.add(mesh(new T3.CylinderGeometry(1.07,1.07,.2,10),'#d9534f',0,.3,0));ear(-1);ear(1)}
   else if(hat===4){put(Hh,mesh(new T3.TorusGeometry(1.05,.13,5,12),'#5a9e4f',0,.1,0)).rotation.x=Math.PI/2;for(let i=0;i<8;i++){const a=i/8*6.28;Hh.add(mesh(new T3.IcosahedronGeometry(.24,0),['#ff8fa3','#ffe066','#ffffff','#c39bf0'][i%4],Math.cos(a)*1.05,.25,Math.sin(a)*1.05))}ear(-1);ear(1)}
   else if(hat===5){Hh.add(mesh(new T3.SphereGeometry(1.2,8,4,0,Math.PI*2,0,Math.PI/2),'#7cc46a',0,0,0));for(const s of[-1,1]){Hh.add(mesh(new T3.IcosahedronGeometry(.42,0),'#7cc46a',s*.55,1.05,.35));Hh.add(mesh(new T3.IcosahedronGeometry(.25,0),'#ffffff',s*.55,1.12,.62));Hh.add(mesh(new T3.IcosahedronGeometry(.12,0),'#2b2230',s*.55,1.14,.82))}}
+  else if(hat===7){Hh.add(mesh(new T3.CylinderGeometry(1.8,1.9,.12,3),'#2b2230',0,.18,0));Hh.add(mesh(new T3.SphereGeometry(1.08,8,4,0,Math.PI*2,0,Math.PI/2),'#2b2230',0,.2,0));Hh.add(mesh(new T3.IcosahedronGeometry(.26,0),'#fbfbfb',0,.62,1));Hh.add(mesh(new T3.BoxGeometry(.5,.08,.06),'#fbfbfb',0,.36,1.08));Hh.add(mesh(new T3.CylinderGeometry(1.1,1.1,.14,10),'#d9534f',0,.26,0));ear(-1);ear(1)}
+  else if(hat===8){Hh.add(mesh(new T3.CylinderGeometry(1.9,2,.12,10),'#5b3f9e',0,.15,0));put(Hh,mesh(new T3.ConeGeometry(1.08,2.6,8),'#6a4bb8',0,1.45,-.1)).rotation.x=-.15;Hh.add(mesh(new T3.CylinderGeometry(1.1,1.1,.22,10),'#f2c14e',0,.3,0));Hh.add(mesh(new T3.OctahedronGeometry(.22,0),'#ffe27a',0,1.3,.75));Hh.add(mesh(new T3.OctahedronGeometry(.16,0),'#ffe27a',.5,.9,.8))}
+  else if(hat===9){Hh.add(mesh(new T3.CylinderGeometry(1,1.05,.5,8,1,true),'#f2c14e',0,.45,0,{side:T3.DoubleSide}));for(let i=0;i<8;i++){const a=i/8*6.28;Hh.add(mesh(new T3.ConeGeometry(.2,.5,4),'#f2c14e',Math.cos(a)*1,.92,Math.sin(a)*1))}Hh.add(mesh(new T3.OctahedronGeometry(.2,0),'#e8553d',0,.48,1.05));Hh.add(mesh(new T3.OctahedronGeometry(.15,0),'#5aa9e6',.75,.48,.75),mesh(new T3.OctahedronGeometry(.15,0),'#5aa9e6',-.75,.48,.75));ear(-1);ear(1)}
   else{Hh.add(mesh(new T3.CylinderGeometry(1.35,1.05,.7,10),'#fbfbfb',0,.5,0));Hh.add(mesh(new T3.CylinderGeometry(1.1,1.1,.3,10),'#2b2230',0,.2,0));Hh.add(mesh(new T3.BoxGeometry(1.4,.08,.7),'#2b2230',0,.1,1.1));Hh.add(mesh(new T3.IcosahedronGeometry(.2,0),'#f2c14e',0,.55,1.05));ear(-1);ear(1)}
   cat.add(mesh(new T3.IcosahedronGeometry(.32,0),fur,.95,1.3,.55));
   const rodP=new T3.Group();rodP.position.set(-.95,1.3,.55);cat.add(rodP);rodP.add(mesh(new T3.IcosahedronGeometry(.32,0),fur));
@@ -615,7 +643,7 @@ function animRig(r,o){
   r.tail.forEach((s,i)=>{s.rotation.x=-.5+Math.sin(T*2.5+i*.7+sd)*.25;s.rotation.z=Math.sin(T*1.7+i)*.15});
   const bl=Math.sin(T*.9+sd)>.985;r.eyes.forEach(e=>e.scale.y=bl?.2:1.35);
   r.head.rotation.z=Math.sin(T*.7+sd*2.3)*.06;
-  if(o.hold!==r.heldId){if(r.held){r.holdSlot.remove(r.held);r.held=null}r.heldId=o.hold;if(o.hold&&FBY[o.hold]){r.held=make3DFish(FBY[o.hold]);r.holdSlot.add(r.held)}}
+  if(o.hold!==r.heldId){if(r.held){r.holdSlot.remove(r.held);r.held=null}r.heldId=o.hold;const hid=o.hold&&o.hold.replace('*','');if(hid&&FBY[hid]){r.held=make3DFish(FBY[hid]);if(o.hold.endsWith('*')){const gm=mat('#ffd24a',{emissive:0x7a5200});r.held.traverse(m=>{if(m.isMesh)m.material=gm})}r.holdSlot.add(r.held)}}
   if(r.held){r.holdSlot.rotation.y=-r.g.rotation.y;r.held.rotation.z=Math.sin(T*3)*.15;r.held.position.y=Math.sin(T*2)*.2}
 }
 function make3DFish(sp){
@@ -685,7 +713,7 @@ function pickSpecies(zone){
   const night=isNight(),rn=raining(),b=save.up.bait;
   if(Math.random()<.09-b*.015){const j=FISH.filter(f=>f.r===4);return wpick(j,j.map(f=>f.id==='chest'?0:f.id==='bottle'?.4:1))}
   const ok=FISH.filter(f=>f.r<4&&f.zones.includes(zone)&&(f.time==='any'||(f.time==='night')===night)&&(f.wx==='any'||rn));
-  return wpick(ok,ok.map(f=>[60,25*(1+.2*b),9*(1+.35*b),2.2*(1+.5*b)][f.r]*(f.wx==='rain'?2.5:1)))||FISH[0];
+  const lu=save.buff.lure>0?3:1;return wpick(ok,ok.map(f=>[60,25*(1+.2*b)*lu,9*(1+.35*b)*lu,2.2*(1+.5*b)*lu][f.r]*(f.wx==='rain'?2.5:1)))||FISH[0];
 }
 function wpick(a,w){let s=w.reduce((x,y)=>x+y,0)*Math.random();for(let i=0;i<a.length;i++){s-=w[i];if(s<=0)return a[i]}return a[0]}
 function spawnShadow(near,d0,d1){for(let k=0;k<12;k++){const a=Math.random()*6.28,d=rnd(d0,d1),x=near.x+Math.cos(a)*d,y=near.y+Math.sin(a)*d;if(solid(x,y,20))continue;const sp=pickSpecies(zoneAt(x,y));shadows.push({x,y,a:Math.random()*6.28,sp,mode:'wander',t:rnd(1,3),m:shadowMesh(SHS[sp.sh],sp.shape==='shark')});return true}return false}
@@ -717,8 +745,8 @@ function lose(msg,snd){const s=fs.fish;if(s){s.mode='flee';s.a=Math.random()*6.2
 function hook(){
   const s=fs.fish,sp=s.sp;s.mode='hooked';
   const u=Math.pow(Math.random(),1.7),size=Math.round((sp.min+(sp.max-sp.min)*u)*10)/10,r=sp.r,L=save.up.line;
-  fs.st='reel';fs.hold=false;
-  fs.R={ten:.45,prog:.35,zw:(r===4?.5:[.42,.36,.3,.25][r])+L*.04,pow:(r===4?.12:[.22,.32,.46,.62][r])*(1+u*.3),spd:(1+save.up.rod*.15)/(r===4?1.6:2.4+r*1.2+u),sT:0,sV:0,over:0,size,sp,tk:0,snapT:1.3+L*.35,zc:.55,grace:.35};
+  fs.st='reel';fs.hold=false;const gold=r<4&&Math.random()<(save.buff.lure>0?.1:.04);if(save.buff.lure>0&&r<4){save.buff.lure--;persist();hudNow()}
+  fs.R={ten:.45,prog:.35,zw:(r===4?.5:[.42,.36,.3,.25][r])+L*.04,pow:(r===4?.12:[.22,.32,.46,.62][r])*(1+u*.3),spd:(1+save.up.rod*.15)/(r===4?1.6:2.4+r*1.2+u),sT:0,sV:0,over:0,size,sp,gold,tk:0,snapT:1.3+L*.35,zc:.55,grace:.35};
   sfx.bite();
 }
 function updFishing(dt){
@@ -726,8 +754,8 @@ function updFishing(dt){
   if(fs.st==='fly'){fs.ft+=dt/.6;if(fs.ft>=1)landBobber()}
   if(fs.st==='wait'){
     fs.wt+=dt;fs.dip*=.9;if(Math.random()<dt*.4)ripple(fs.bx,fs.by,.5);
-    if(!fs.fish){const b=save.up.bait;for(const s of shadows){if(s.mode==='wander'&&Math.hypot(s.x-fs.bx,s.y-fs.by)<180&&Math.random()<dt*(.55+.25*b)){s.mode='approach';fs.fish=s;break}}
-      if(!fs.fish&&fs.wt>7-b*1.5&&Math.random()<dt*.5)spawnShadow({x:fs.bx,y:fs.by},120,170)}
+    if(!fs.fish){const b=save.up.bait;for(const s of shadows){if(s.mode==='wander'&&Math.hypot(s.x-fs.bx,s.y-fs.by)<180&&Math.random()<dt*(.55+.25*b)*(chumOn()?2.5:1)){s.mode='approach';fs.fish=s;break}}
+      if(!fs.fish&&fs.wt>(chumOn()?1.5:7-b*1.5)&&Math.random()<dt*.5)spawnShadow({x:fs.bx,y:fs.by},120,170)}
     else if(Math.hypot(fs.fish.x-fs.bx,fs.fish.y-fs.by)<12){fs.st='nibble';fs.nib=1+Math.floor(Math.random()*3);fs.nt=rnd(.6,1.3)}
   }
   if(fs.st==='nibble'){fs.dip*=.88;fs.nt-=dt;if(fs.nt<=0){if(fs.nib>0){fs.nib--;fs.dip=.6;sfx.nib();ripple(fs.bx,fs.by,.6);fs.nt=rnd(.6,1.4)}else{fs.st='bite';fs.bt=Math.max(.6,1-fs.fish.sp.r*.1);fs.dip=1.6;sfx.plop();ripple(fs.bx,fs.by,1.4);for(let i=0;i<8;i++)splash(fs.bx,fs.by)}}}
@@ -753,16 +781,16 @@ function landFish(){
   if(s){scene.remove(s.m);shadows=shadows.filter(x=>x!==s)}fs.fish=null;fs.st='show';fs.hold=false;
   for(let i=0;i<14;i++)splash(fs.bx,fs.by);sfx.catch();
   const rec=save.log[sp.id],isNew=!rec,isBest=rec&&size>rec.best;
-  save.log[sp.id]={n:(rec?.n||0)+1,best:Math.max(rec?.best||0,size),first:rec?.first||Date.now()};save.total++;
-  const full=save.bucket.length>=cap();if(!full)save.bucket.push({sp:sp.id,size});persist();
-  myHold={sp:sp.id,size,ts:Date.now()};
+  save.log[sp.id]={n:(rec?.n||0)+1,best:Math.max(rec?.best||0,size),first:rec?.first||Date.now(),gold:(rec?.gold||0)+(Rr.gold?1:0)};save.total++;
+  const full=save.bucket.length>=cap();if(!full)save.bucket.push(Rr.gold?{sp:sp.id,size,g:1}:{sp:sp.id,size});persist();
+  myHold={sp:sp.id,size,ts:Date.now(),g:Rr.gold?1:0};if(Rr.gold)setTimeout(()=>sfx.coin(),500);
   const big=size>=sp.min+(sp.max-sp.min)*.85;
-  const a=sp.id==='chest'?'TREASURE! I pulled up a ':sp.r===4?'Huh? I fished up ':'I caught '+(sp.r===3?'a LEGENDARY ':'a ');
+  const a=sp.id==='chest'?'TREASURE! I pulled up a ':sp.r===4?'Huh? I fished up ':'I caught '+(Rr.gold?'a shiny GOLDEN ':sp.r===3?'a LEGENDARY ':'a ');
   const lines=[[sp.r===3?'No way!! ':'',a,['em',sp.name],'! ('+size+' cm)'+(big&&sp.r<4?' What a whopper!':'')],[sp.flav]];
   if(isNew){const n=Object.keys(save.log).length;lines.push(['That is a new one for my journal. '+n+' of '+FISH.length+' found!']);
     const m=MILES.find(x=>x[0]===n);if(m&&!save.miles.includes(n)){save.miles.push(n);save.shells+=m[1];persist();lines.push(['Journal milestone! Mo mailed me '+m[1]+' shells for finding '+n+' kinds.']);setTimeout(()=>sfx.coin(),700)}}
   else if(isBest)lines.push(['My biggest '+sp.name+' yet! The old record was '+rec.best+' cm.']);
-  lines.push(full?['My bucket is full, so I let it swim home. Time to sell at the dock!']:['Into the bucket it goes. Mo would pay about '+price({sp:sp.id,size})+' shells for it.']);
+  lines.push(full?['My bucket is full, so I let it swim home. Time to sell at the dock!']:['Into the bucket it goes. Mo would pay about '+price({sp:sp.id,size,g:Rr.gold?1:0})+' shells for it.']);
   say(lines,()=>{fs.st='idle';myHold=null},save.cat.name||'You',COAT[save.cat.coat][1]);
   hudNow();
 }
@@ -783,7 +811,7 @@ addEventListener('keydown',e=>{
   if(typing()){if(e.key==='Escape')document.activeElement.blur();return}
   if(!started)return;const k=e.key.toLowerCase();
   if(k===' '||k==='enter'){e.preventDefault();if(!e.repeat){actionDown();$('#act').classList.add('on')}return}
-  if(k==='e'){if(anyModal())closeModals();else if(nearShop()&&fs.st==='idle'&&!dlg.open)openShop();return}
+  if(k==='e'){if(anyModal())closeModals();else if(whichShop()&&fs.st==='idle'&&!dlg.open)openShop();return}
   if(k==='p'){setPhoto(!photo);return}if(photo&&k==='escape'){setPhoto(false);return}
   if(k==='h'){honk();return}if(k==='b'){jt='board';const m=$('#jM');if(!m.classList.contains('open'))toggleJournal();else renderJournal();return}
   if(k==='j'){jt='fish';toggleJournal();return}if(k==='c'){openCat();return}
@@ -854,16 +882,43 @@ const num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 const str=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').slice(0,n):'';
 const idx=(v,n)=>{v=num(v,0)|0;return v>=0&&v<n?v:0};
 const STS=['idle','charge','fly','wait','nibble','bite','reel','show'];
-function setNet(){const n=peers.size;$('#net').textContent=room?(n?(n===1?'1 other cat here':n+' other cats here'):'No one else here yet'):'Sailing solo'}
-function p2pRoom(){try{const nm=(new URLSearchParams(location.search).get('room')||'bay').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24)||'bay';
-  const r=window.WBNet.joinRoom({appId:'whisker-bay-cat-fishing-v1',identity:'none'},nm),act=r.makeAction('p'),st=new Map();let mine=null,cb=null;
+function setNet(){const n=peers.size;$('#net').textContent=room?(n?(n===1?'1 other cat here':n+' other cats here'):(room.p2p?(netStat.mq||netStat.rtc?'Online · no one else here yet':(netStat.tried?'Can’t reach the servers · sailing solo':'Connecting…')):'No one else here yet')):'Sailing solo'}
+/* Standalone multiplayer: direct WebRTC (Trystero) plus a relayed MQTT-over-WebSocket path, so players behind strict networks still meet. */
+const NETCFG=window.WB_NETCFG||{brokers:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']};
+const netStat={mq:0,rtc:0,tried:false};
+function mqttLink(url,topicSub,onMsg,onState){
+  const te=new TextEncoder(),td=new TextDecoder();let ws=null,buf=new Uint8Array(0),up=false,ping=0,back=1500,dead=false;
+  const str=t=>{const b=te.encode(t);return[b.length>>8,b.length&255,...b]};
+  const pkt=(h,body)=>{const len=[];let n=body.length;do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;len.push(d)}while(n>0);return new Uint8Array([h,...len,...body])};
+  function open(){if(dead)return;try{ws=new WebSocket(url,'mqtt')}catch(e){return retry()}ws.binaryType='arraybuffer';
+    ws.onopen=()=>ws.send(pkt(0x10,[...str('MQTT'),4,2,0,30,...str('wb'+Math.random().toString(36).slice(2,12))]));
+    ws.onmessage=e=>{const d=new Uint8Array(e.data),m=new Uint8Array(buf.length+d.length);m.set(buf);m.set(d,buf.length);buf=m;parse()};
+    ws.onclose=()=>{if(up){up=false;onState(false)}clearInterval(ping);retry()};ws.onerror=()=>{try{ws.close()}catch(e){}}}
+  function retry(){if(dead)return;setTimeout(open,back);back=Math.min(back*1.7,20000)}
+  function parse(){for(;;){if(buf.length<2)return;let i=1,mul=1,len=0,d;do{if(i>=buf.length)return;d=buf[i++];len+=(d&127)*mul;mul*=128}while(d&128);if(buf.length<i+len)return;const type=buf[0]>>4,body=buf.subarray(i,i+len);buf=buf.slice(i+len);
+    if(type===2){if(body[1]===0){up=true;back=1500;onState(true);ws.send(pkt(0x82,[0,1,...str(topicSub),0]));clearInterval(ping);ping=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]))}catch(e){}},20000)}}
+    else if(type===3){const tl=(body[0]<<8)|body[1],topic=td.decode(body.subarray(2,2+tl));try{onMsg(topic,td.decode(body.subarray(2+tl)))}catch(e){}}}}
+  open();
+  return{pub(topic,text){if(up&&ws.readyState===1&&ws.bufferedAmount<65536){try{ws.send(pkt(0x30,[...str(topic),...te.encode(text)]))}catch(e){}}},close(){dead=true;try{ws.close()}catch(e){}}}}
+function p2pRoom(){
+  const nm=(new URLSearchParams(location.search).get('room')||'bay').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24)||'bay';
+  const pid=Math.random().toString(36).slice(2,12),st=new Map(),seen=new Map();let mine=null,cb=null,dirty=false;
   const emit=()=>{if(cb)cb({peers:[...st].map(([peer,presence])=>({peer,sameTab:false,kind:'viewer',presence}))})};
-  const seen=new Map();act.onMessage((d,c)=>{if(d&&typeof d==='object'&&c&&c.peerId){st.set(c.peerId,d);seen.set(c.peerId,Date.now());emit()}});
-  setInterval(()=>{if(mine)Promise.resolve(act.send(mine)).catch(()=>{});let ch=false;for(const [k,t] of seen)if(Date.now()-t>12000){seen.delete(k);st.delete(k);ch=true}if(ch)emit()},3000);addEventListener('pagehide',()=>{try{r.leave()}catch(e){}});
-  r.onPeerJoin(c=>{if(mine)Promise.resolve(act.send(mine,{target:c.peerId})).catch(()=>{})});
-  r.onPeerLeave(c=>{st.delete(c.peerId);seen.delete(c.peerId);emit()});
-  return{onPeers(f){cb=f},presence(p){mine=p;return Promise.resolve(act.send(p)).catch(()=>{})}}}catch(e){return null}}
-(async()=>{try{room=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){room=null}if(!room&&window.WBNet)room=p2pRoom();setNet();if(!room)return;room.onPeers(ch=>syncPeers(ch.peers),()=>{room=null;for(const k of[...peers.keys()])dropPeer(k);setNet()})})();
+  const recv=m=>{if(!m||typeof m!=='object'||typeof m.i!=='string'||m.i===pid||m.i.length>16)return;if(m.bye){if(st.delete(m.i)){seen.delete(m.i);emit()}return}if(!m.p||typeof m.p!=='object')return;st.set(m.i,m.p);seen.set(m.i,Date.now());emit()};
+  /* relayed path */
+  const base='whiskerbay/v1/'+nm+'/',links=NETCFG.brokers.map(u=>mqttLink(u,base+'+',(t,txt)=>{if(txt.length<4096)recv(JSON.parse(txt))},on=>{netStat.mq+=on?1:-1;if(on)dirty=true;setNet()}));
+  const mqSend=o=>{const t=JSON.stringify(o);for(const l of links)l.pub(base+pid,t)};
+  /* direct path */
+  let act=null,r=null;
+  try{if(window.WBNet){r=window.WBNet.joinRoom(Object.assign({appId:'whisker-bay-cat-fishing-v1',identity:'none'},NETCFG.rtc||{}),nm);act=r.makeAction('p');
+    act.onMessage(d=>recv(d));r.onPeerJoin(c=>{netStat.rtc++;setNet();if(mine)Promise.resolve(act.send({i:pid,p:mine},{target:c.peerId})).catch(()=>{})});r.onPeerLeave(()=>{netStat.rtc=Math.max(0,netStat.rtc-1);setNet()})}}catch(e){act=null}
+  const rtcSend=o=>{if(act)try{Promise.resolve(act.send(o)).catch(()=>{})}catch(e){}};
+  setInterval(()=>{if(dirty&&mine){dirty=false;mqSend({i:pid,p:mine})}},160);
+  setInterval(()=>{if(mine){const o={i:pid,p:mine};mqSend(o);rtcSend(o)}let ch=false;for(const [k,t] of seen)if(Date.now()-t>12000){seen.delete(k);st.delete(k);ch=true}if(ch)emit()},3000);
+  setTimeout(()=>{netStat.tried=true;setNet()},9000);
+  addEventListener('pagehide',()=>{mqSend({i:pid,bye:1});try{if(r)r.leave()}catch(e){}});
+  return{p2p:true,onPeers(f){cb=f},presence(p){mine=p;dirty=true;rtcSend({i:pid,p});return Promise.resolve()}}}
+(async()=>{try{room=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){room=null}if(!room&&(window.WBNet||window.WB_NETCFG)){try{room=p2pRoom()}catch(e){room=null}}setNet();if(!room)return;room.onPeers(ch=>syncPeers(ch.peers),()=>{room=null;for(const k of[...peers.keys()])dropPeer(k);setNet()})})();
 function dropPeer(k){const o=peers.get(k);if(!o)return;if(o.rig)scene.remove(o.rig.g);scene.remove(o.bob,o.line);[o.tag,o.bub,o.ex].forEach(e=>e.remove());peers.delete(k)}
 function syncPeers(list){
   const seen=new Set(),now=performance.now();
@@ -874,9 +929,9 @@ function syncPeers(list){
     o.name=str(q.name,14)||'Sailor cat';o.cos={fur:idx(q.fur,FUR.length),coat:idx(q.coat,COAT.length),boat:idx(q.boat,BOAT.length),hat:idx(q.hat,HATS.length),eng:idx(q.eng,4),bud:idx(q.bud,BUD.length)};o.n=clamp(num(q.n)|0,0,FISH.length);o.big=Array.isArray(q.big)&&FBY[q.big[0]]?[q.big[0],clamp(num(q.big[1]),0,9999)]:null;
     o.x=x;o.y=y;o.h=num(q.h,0);o.st=STS.includes(q.st)?q.st:'idle';o.bx=clamp(num(q.bx,x),0,WW);o.by=clamp(num(q.by,y),0,WH);o.ra=clamp(num(q.ra,.45),-2,2);o.dip=clamp(num(q.dip,0),0,2);
     const hd=q.hold&&typeof q.hold==='object'?q.hold:null;
-    if(hd&&FBY[hd.sp]&&num(hd.ts)!==o.holdTs){o.holdTs=num(hd.ts);o.hold=hd.sp;o.holdUntil=now+5000;toast(o.name+' caught '+(FBY[hd.sp].r===4?'':'a ')+FBY[hd.sp].name+'! ('+num(hd.size).toFixed(1)+' cm)')}
+    if(hd&&FBY[hd.sp]&&num(hd.ts)!==o.holdTs){o.holdTs=num(hd.ts);o.hold=hd.sp+(hd.g?'*':'');o.holdUntil=now+5000;toast(o.name+' caught '+(FBY[hd.sp].r===4?'':hd.g?'a GOLDEN ':'a ')+FBY[hd.sp].name+'! ('+num(hd.size).toFixed(1)+' cm)')}
     const sy=q.say&&typeof q.say==='object'?q.say:null;
-    if(sy&&num(sy.ts)!==o.sayTs){o.sayTs=num(sy.ts);o.sayT=str(sy.t,60);o.sayUntil=now+6000;if(o.sayT&&started&&Math.hypot(o.x-pl.x,o.y-pl.y)<700&&/meow/i.test(o.sayT))sfx.meow();if(o.sayT==='Toot toot!'&&started&&Math.hypot(o.x-pl.x,o.y-pl.y)<1100)sfx.horn()}
+    if(sy&&num(sy.ts)!==o.sayTs){o.sayTs=num(sy.ts);o.sayT=str(sy.t,60);o.sayUntil=now+6000;if(o.sayT&&o.sayT!=='Toot toot!'&&started&&Math.hypot(o.x-pl.x,o.y-pl.y)<900)sfx.meow();if(o.sayT==='Toot toot!'&&started&&Math.hypot(o.x-pl.x,o.y-pl.y)<1100)sfx.horn()}
   }
   for(const k of[...peers.keys()])if(!seen.has(k)){if(started)toast(peers.get(k).name+' sailed home.');dropPeer(k)}
   setNet();
@@ -893,7 +948,7 @@ function sendPresence(dt){
 
 /* ---------- chat ---------- */
 let honkT=0;function honk(){const n=performance.now();if(n<honkT)return;honkT=n+2500;audio();sfx.horn();sendSay('Toot toot!')}
-function sendSay(t){t=t.trim().slice(0,60);if(!t)return;mySay={t,ts:Date.now()};mySayUntil=performance.now()+6000;if(/meow/i.test(t))sfx.meow()}
+function sendSay(t){t=t.trim().slice(0,60);if(!t)return;mySay={t,ts:Date.now()};mySayUntil=performance.now()+6000;if(t!=='Toot toot!')sfx.meow()}
 $('#chat').addEventListener('submit',e=>{e.preventDefault();audio();sendSay($('#say').value);$('#say').value='';$('#say').blur()});
 $('#bHorn').addEventListener('click',honk);
 document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{audio();sendSay(b.dataset.q)}));
@@ -913,7 +968,7 @@ function renderJournal(){
   for(const sp of FISH){const rec=save.log[sp.id],card=document.createElement('div');card.className='card'+(rec?'':' no');
     const b=document.createElement('b');b.textContent=rec?sp.name:'???';const s1=document.createElement('small');s1.className='r'+sp.r;s1.textContent=rname(sp);
     const s2=document.createElement('small');const where=sp.zones[0]==='all'?'Anywhere':sp.zones.map(z=>ZNAME[z]).join(', ');const when=(sp.time==='any'?'':(sp.time==='day'?' · daytime':' · night'))+(sp.wx==='rain'?' · rain':'');
-    s2.textContent=rec?('Best '+rec.best+' cm · caught '+rec.n+'×'):(where+when);card.append(fishIcon(sp,!rec),b,s1,s2);g.append(card)}
+    s2.textContent=rec?('Best '+rec.best+' cm · caught '+rec.n+'×'+(rec.gold?' · '+rec.gold+' golden':'')):(where+when);card.append(fishIcon(sp,!rec),b,s1,s2);g.append(card)}
 }
 let jt='fish',aqOn=false,aqFish=[],aqLast=0;
 document.querySelectorAll('[data-jt]').forEach(b=>b.addEventListener('click',()=>{audio();jt=b.dataset.jt;renderJournal()}));
@@ -947,12 +1002,12 @@ function styleUI(el,inShop){
   const bar=document.createElement('div');bar.className='trybar';bar.hidden=true;el.append(bar);
   const k0=Object.keys(trial)[0];
   if(k0){const i=trial[k0],a=NAMES[k0][i],cost=a[a.length-1]|0;bar.hidden=false;
-    const t=document.createElement('span');t.textContent='Trying on '+a[0]+(inShop?' · '+cost+' shells':'');
+    const t=document.createElement('span');t.textContent='Trying on '+a[0]+' · '+cost+' shells';
     const row=document.createElement('div');row.className='row';
     const off=document.createElement('button');off.className='btn';off.type='button';off.textContent='Take it off';off.addEventListener('click',()=>{audio();trial={};styleUI(el,inShop)});
-    if(inShop){const buy=document.createElement('button');buy.className='btn buy';buy.type='button';buy.textContent='Buy and wear';buy.disabled=save.shells<cost;
+    if(inShop&&shopOf(k0,i)===curShop){const buy=document.createElement('button');buy.className='btn buy';buy.type='button';buy.textContent='Buy and wear';buy.disabled=save.shells<cost;
       buy.addEventListener('click',()=>{audio();if(save.shells<cost){toast('Not enough shells yet.');sfx.blip();return}save.shells-=cost;save.own[k0].push(i);save.cat[k0]=i;trial={};persist();sfx.buy();toast('Bought '+a[0]+'!');ensureMyRig();hudNow();$('#sShells').textContent=save.shells;styleUI(el,inShop)});row.append(off,buy)}
-    else{const n=document.createElement('small');n.textContent='Sold at Mo’s shop on the dock';n.style.color='var(--soft)';row.append(n,off)}
+    else{const n=document.createElement('small');n.textContent='Sold at '+SHOPS[shopOf(k0,i)].name+' ('+SHOPS[shopOf(k0,i)].place+')';n.style.color='var(--soft)';row.append(n,off)}
     bar.append(t,row)}
   const sec=(title,arr,key,isHat)=>{const l=document.createElement('div');l.className='lab';l.textContent=title;const w=document.createElement('div');w.className='sw';
     arr.forEach((a,i)=>{const own=key==='fur'||save.own[key].includes(i),cost=a[a.length-1]|0,b=document.createElement('button');b.type='button';
@@ -965,20 +1020,21 @@ function styleUI(el,inShop){
         if(!own){trial={[key]:i};sfx.blip();styleUI(el,inShop);return}
         trial={};save.cat[key]=i;persist();ensureMyRig();styleUI(el,inShop);hudNow()});
       w.append(b)});el.append(l,w)};
+  if(inShop&&curShop==='gull'){sec('Rare hats',HATS,'hat',true);el.querySelectorAll('.sw button').forEach((b,i)=>{if(HATSHOP[i]!=='gull')b.style.display='none'});return}
   sec('Hat',HATS,'hat',true);sec('Raincoat',COAT,'coat');sec('Fur',FUR,'fur');sec('Boat paint',BOAT,'boat');sec('Boat buddy',BUD,'bud',true);
 }
 function openCat(){closeModals();$('#cName').value=save.cat.name;styleUI($('#cStyle'),false);$('#cSlot').append(pvCanvas);$('#cM').classList.add('open');pvOn=true;pvResize()}
 $('#cName').addEventListener('input',e=>{save.cat.name=e.target.value.slice(0,14);persist()});
 const MO=['Ahoy, little sailor! Got anything wriggly for me?','The tide brought you in! What are we trading today?','Mmm, smells like fresh fish. My favorite smell!','A raincoat AND a boat? You look like a real captain.'];
 let tab='sell';
-function openShop(){if(!nearShop()){toast('Mo’s shop is at the dock. Row closer!');return}closeModals();$('#moLine').textContent=MO[Math.floor(Math.random()*MO.length)];$('#sM').classList.add('open');renderShop()}
+function openShop(){const id=whichShop();if(!id){toast('Row up to a shop first!');return}closeModals();curShop=id;const S=SHOPS[id],L=S.lines||MO;$('#sH').textContent=S.name;$('#moWho').textContent=S.who+':';if(!S.tabs.includes(tab))tab='sell';document.querySelectorAll('[data-tab]').forEach(b=>b.hidden=!S.tabs.includes(b.dataset.tab));$('#moLine').textContent=L[Math.floor(Math.random()*L.length)];$('#sM').classList.add('open');renderShop()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;trial={};renderShop()}));
 function renderShop(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   $('#sShells').textContent=save.shells;const el=$('#sBody');el.textContent='';pvOn=false;
   if(tab==='sell'){
     const ord=todayOrders(),ob=document.createElement('div');ob.className='orders';const ol=document.createElement('div');ol.className='lab';ol.textContent='Mo’s orders today';const os=document.createElement('small');os.textContent='Mo pays double for the first one of each. New orders every morning.';
-    const oc=document.createElement('div');oc.className='ochips';ord.forEach(id=>{const sp=FBY[id],c=document.createElement('div');c.className='ochip'+(save.orders.done.includes(id)?' done':'');const nm=document.createElement('span');nm.textContent=save.log[id]?sp.name:'Mystery fish · '+ZNAME[sp.zones[0]]+(sp.time==='night'?' at night':sp.time==='day'?' by day':'')+(sp.wx==='rain'?' in rain':'');c.append(fishIcon(sp,!save.log[id]),nm);oc.append(c)});ob.append(ol,os,oc);el.append(ob);
+    const oc=document.createElement('div');oc.className='ochips';ord.forEach(id=>{const sp=FBY[id],c=document.createElement('div');c.className='ochip'+(save.orders.done.includes(id)?' done':'');const nm=document.createElement('span');nm.textContent=save.log[id]?sp.name:'Mystery fish · '+ZNAME[sp.zones[0]]+(sp.time==='night'?' at night':sp.time==='day'?' by day':'')+(sp.wx==='rain'?' in rain':'');c.append(fishIcon(sp,!save.log[id]),nm);oc.append(c)});ob.append(ol,os,oc);if(curShop==='mo')el.append(ob);
     const tot=quoteAll(save.bucket.map((_,i)=>i));
     const top=document.createElement('div');top.className='sellall';const t=document.createElement('div');t.textContent=save.bucket.length?('Bucket: '+save.bucket.length+' of '+cap()+' fish'):'Your bucket is empty. Go catch something!';
     const b=document.createElement('button');b.className='btn';b.textContent='Sell all for '+tot+' shells';b.disabled=!save.bucket.length;
@@ -986,8 +1042,21 @@ function renderShop(){
     top.append(t,b);el.append(top);
     const g=document.createElement('div');g.className='grid';
     save.bucket.forEach((it,i)=>{const sp=FBY[it.sp];if(!sp)return;const c=document.createElement('div');c.className='card';const nb=document.createElement('b');nb.textContent=sp.name;const s=document.createElement('small');s.textContent=it.size+' cm · '+rname(sp);s.className='r'+sp.r;
-      const q=quoteAll([i]),btn=document.createElement('button');btn.className='btn';btn.textContent='Sell · '+q;btn.addEventListener('click',()=>{audio();const r=sellIdx([i]);sfx.coin();if(r.n)$('#moLine').textContent='Just what I needed! Double pay for that one.';renderShop();hudNow()});c.append(fishIcon(sp,false),nb,s);if(q>price(it)){const bd=document.createElement('span');bd.className='badge';bd.textContent='Order · pays double';c.append(bd)}c.append(btn);g.append(c)});
+      if(it.g)nb.textContent='Golden '+sp.name;const q=quoteAll([i]),btn=document.createElement('button');btn.className='btn';btn.textContent='Sell · '+q;btn.addEventListener('click',()=>{audio();const r=sellIdx([i]);sfx.coin();if(r.n)$('#moLine').textContent='Just what I needed! Double pay for that one.';renderShop();hudNow()});c.append(fishIcon(sp,false),nb,s);if(it.g){const bd=document.createElement('span');bd.className='badge';bd.textContent='Golden · worth 5×';c.append(bd)}if(q>price(it)){const bd=document.createElement('span');bd.className='badge';bd.textContent=(curShop==='gull'&&sp.r===4)?'Pell pays 5× for junk':'Order · pays double';c.append(bd)}c.append(btn);g.append(c)});
     el.append(g);
+  }else if(tab==='supply'){
+    const g=document.createElement('div');g.className='grid';
+    for(const it of SUPPLY){const c=document.createElement('div');c.className='card';const nb=document.createElement('b');nb.textContent=it.n;const d=document.createElement('small');d.textContent=it.d;
+      const stt=document.createElement('small');stt.style.color='#b0762a';stt.textContent=it.k==='lure'?(save.buff.lure>0?save.buff.lure+' bites left':''):it.k==='chum'?(chumOn()?Math.ceil((save.buff.chum-Date.now())/60000)+' min left':''):'';
+      const btn=document.createElement('button');btn.className='btn';btn.textContent='Buy · '+it.cost;btn.disabled=save.shells<it.cost;
+      btn.addEventListener('click',()=>{audio();if(save.shells<it.cost)return;
+        if(it.k==='map'){const q=sparkSpot();if(save.spark!==q.slot){$('#moLine').textContent='Squawk! There is already a sparkle out there. Go get that one first!';return}save.spark=-2;spkSlot=-1;$('#moLine').textContent='X marks the spot! Follow the gold marker.'}
+        else if(it.k==='lure'){save.buff.lure+=10;$('#moLine').textContent='Shiny! The big ones can’t resist it.'}
+        else{save.buff.chum=Math.max(Date.now(),save.buff.chum)+10*60e3;$('#moLine').textContent='Mmm, coconut. The fish will come running. Swimming. You know.'}
+        save.shells-=it.cost;persist();sfx.buy();renderShop();hudNow()});
+      c.append(nb,d,stt,btn);g.append(c)}
+    el.append(g);
+  }else if(tab==='rare'){styleUI(el,true);
   }else if(tab==='up'){
     const g=document.createElement('div');g.className='grid';
     for(const u of UPG){const lv=save.up[u.k],c=document.createElement('div');c.className='card';const s0=document.createElement('small');s0.textContent=u.n;const nb=document.createElement('b');nb.textContent=u.lv[lv];
@@ -1021,11 +1090,12 @@ function hud(){
   hudT-=1;if(hudT>0)return;hudT=10;
   const d=new Date(),days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   $('#clock').textContent=days[d.getDay()]+' '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+(snowing()?'Snowy':raining()?'Rainy':isNight()?'Clear night':'Sunny');
-  $('#zone').textContent=nearShop()?'Whisker Bay dock':ZNAME[zoneAt(pl.x,pl.y)];
+  const ws=whichShop();$('#zone').textContent=ws?SHOPS[ws].place:ZNAME[zoneAt(pl.x,pl.y)];
+  {const b=[];if(save.buff.lure>0)b.push('Lure ×'+save.buff.lure);if(chumOn())b.push('Chum '+Math.ceil((save.buff.chum-Date.now())/60000)+'m');$('#buffs').textContent=b.join(' · ')}
   $('#shells').textContent=save.shells.toLocaleString();$('#bucket').textContent=save.bucket.length+'/'+cap();
   if(rainG)rainG.gain.setTargetAtTime(raining()&&!muted?(snowing()?.05:.32):0,AC.currentTime,1.2);
-  const ns=started&&nearShop()&&fs.st==='idle';$('#bShop').hidden=!ns;
-  const m=TOUCH?{idle:['Cast',ns?'Tap Shop to visit Mo':'Drag on the water to row. Hold Cast to throw your line.'],charge:['Cast','Let go to cast!'],fly:['…',''],wait:['Reel in','Wait for a bite… watch the bobber'],nibble:['Reel in','Nibble… nibble… not yet!'],bite:['Hook!','NOW! Tap anywhere to hook it!'],reel:['Reel',''],show:['OK','']}:{idle:['Cast',ns?'Press E or tap Shop to visit Mo':'Hold Space or the button to cast'],charge:['Cast','Let go to cast!'],fly:['…',''],wait:['Reel in','Wait for a bite… watch the bobber'],nibble:['Reel in','Nibble… nibble… not yet!'],bite:['Hook!','NOW! Click or press to hook it!'],reel:['Reel',''],show:['OK','']};
+  const ns=started&&!!ws&&fs.st==='idle',who=ws?SHOPS[ws].who:'Mo';$('#bShop').hidden=!ns;
+  const m=TOUCH?{idle:['Cast',ns?'Tap Shop to visit '+who:'Drag on the water to row. Hold Cast to throw your line.'],charge:['Cast','Let go to cast!'],fly:['…',''],wait:['Reel in','Wait for a bite… watch the bobber'],nibble:['Reel in','Nibble… nibble… not yet!'],bite:['Hook!','NOW! Tap anywhere to hook it!'],reel:['Reel',''],show:['OK','']}:{idle:['Cast',ns?'Press E or tap Shop to visit '+who:'Hold Space or the button to cast'],charge:['Cast','Let go to cast!'],fly:['…',''],wait:['Reel in','Wait for a bite… watch the bobber'],nibble:['Reel in','Nibble… nibble… not yet!'],bite:['Hook!','NOW! Click or press to hook it!'],reel:['Reel',''],show:['OK','']};
   const s=m[fs.st]||m.idle;setAct(s[0]);setHint(dlg.open||!started||anyModal()?'':s[1]);
 }
 $('#bJ').addEventListener('click',()=>{audio();toggleJournal()});
@@ -1046,7 +1116,7 @@ function frame(now){
   if(started){updPlayer(dt);updFishing(dt)}perf(dt);
   updShadows(dt);updDlg(dt);sendPresence(dt);updWater();updLight();ensureMyRig();updCamera(dt);
   const fishing=['wait','nibble','bite','reel'].includes(fs.st);
-  animRig(me.rig,{x:pl.x,y:pl.y,h:pl.h,ra:rodAngle(),hold:fs.st==='show'&&myHold?myHold.sp:null});
+  animRig(me.rig,{x:pl.x,y:pl.y,h:pl.h,ra:rodAngle(),hold:fs.st==='show'&&myHold?myHold.sp+(myHold.g?'*':''):null});
   me.rig.g.visible=started;
   me.rig.tip.getWorldPosition(_v);
   if(fishing){me.bob.visible=true;me.bob.position.set(P(fs.bx),waveAt(P(fs.bx),P(fs.by))+.1-fs.dip*.35,P(fs.by));setLine(me.line,_v,me.bob.position,fs.st==='reel')}
@@ -1076,6 +1146,7 @@ function frame(now){
   buoys.forEach((b,i)=>{b.position.y=waveAt(b.position.x,b.position.z);b.rotation.z=Math.sin(T*1.5+i)*.1});
   gulls.forEach((g,i)=>{const a=T*.18+i*2.1,rx=380+i*60,rz=260+i*40;g.position.set(P(1600+Math.cos(a)*rx),16+i*2,P(1100+Math.sin(a)*rz));g.rotation.y=Math.atan2(Math.cos(a)*rz,Math.sin(a)*rx);const fl=Math.sin(T*6+i)*.5;g.userData.w1.rotation.x=fl;g.userData.w2.rotation.x=-fl});
   flame.scale.set(1+Math.sin(T*17)*.08,1+Math.sin(T*11)*.15,1);flame.rotation.y=T*2;
+  coco.position.y=1.25+Math.abs(Math.sin(T*3))*.12;coco.rotation.y=Math.sin(T*.8)*.5;pell.rotation.y=Math.sin(T*.4)*.5;pell.position.y=2.35+Math.abs(Math.sin(T*1.3))*.04;
   mo.position.y=1.1+Math.abs(Math.sin(T*2))*.08;mo.rotation.y=Math.sin(T*.5)*.4;
   gullSit.rotation.y=Math.sin(T*.3)*1.2;
   sun.position.set(camT.x+30,60,camT.z+25);sun.target.position.set(camT.x,0,camT.z);
