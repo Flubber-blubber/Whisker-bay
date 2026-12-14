@@ -164,6 +164,24 @@ body.mob #quest{font-size:12px;max-width:230px}
 body.mob #tools{gap:6px}body.mob #tools .btn{min-height:40px;padding:0 10px}
 body.mob #top{gap:6px;top:calc(8px + env(safe-area-inset-top))}
 @media(max-width:900px){body.talk #act{visibility:hidden}}
+
+/* nothing in the game UI is selectable, so holding Cast or Reel never brings up Copy on phones */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* phone: slim top bar; tap it to open the details and the menu buttons */
+body.mob #info{cursor:pointer;position:relative;padding-right:26px}
+body.mob #info::after{content:'▾';position:absolute;right:9px;top:4px;font-size:13px;color:#b8a888}
+body.mob.hudx #info::after{content:'▴'}
+body.mob #iRow{flex-wrap:wrap;gap:2px 10px}body.mob #money{flex-wrap:wrap;gap:2px 9px}body.mob #money i,body.mob #lvl{white-space:nowrap}
+body.mob:not(.hudx) #info{display:flex;flex-wrap:wrap;align-items:center;gap:0 9px;padding:4px 26px 4px 11px;max-width:calc(100vw - 24px)}
+body.mob:not(.hudx) #iTop{font-size:0;line-height:0}body.mob:not(.hudx) #iTop span{display:none}
+body.mob:not(.hudx) #info b#zone{font-size:13px;line-height:1.3;margin:0;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+body.mob:not(.hudx) #iRow{margin:0;flex-wrap:nowrap;gap:9px}
+body.mob:not(.hudx) #buffs,body.mob:not(.hudx) #xpb,body.mob:not(.hudx) #quest,body.mob:not(.hudx) #evt:not(.on){display:none}
+body.mob:not(.hudx) #evt.on{flex-basis:100%;margin:0}
+body.mob:not(.hudx) #bJ,body.mob:not(.hudx) #bC,body.mob:not(.hudx) #bMic:not([aria-pressed="true"]),body.mob:not(.hudx) #bS,body.mob:not(.hudx) #zIn,body.mob:not(.hudx) #zOut{display:none}
+body.mob #hint{transition:opacity .6s;font-size:14px}
+body.mob #zm{left:calc(64px + env(safe-area-inset-left))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -1244,7 +1262,7 @@ function updShadows(dt){
   }
   shadows=shadows.filter(s=>{const keep=(s.fade??1)>0&&(s.mode!=='wander'||Math.hypot(s.x-pl.x,s.y-pl.y)<950);if(!keep)scene.remove(s.m);return keep});
 }
-function setHint(t){const h=$('#hint');if(h.textContent!==t)h.textContent=t}
+let hintTo=0;function setHint(t){const h=$('#hint');if(h.textContent!==t){h.textContent=t;if(TOUCH){h.style.opacity=1;clearTimeout(hintTo);hintTo=setTimeout(()=>{h.style.opacity=0},3500)}}}
 function setAct(t){const b=$('#act');if(b.textContent!==t)b.textContent=t}
 function actionDown(){
   audio();
@@ -1354,6 +1372,10 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if((k===' '||k==='enter')&&!typing()){actionUp();$('#act').classList.remove('on')}keys[k]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;fs.hold=false;holdAny=false});
 const act=$('#act');
+for(const el of[act,cv])el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('selectstart',e=>{const t=e.target,el=t&&t.nodeType===1?t:t&&t.parentElement;if(!(el&&el.closest&&el.closest('input,textarea')))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(TOUCH&&!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()});
+{let hx=0;const set=v=>{document.body.classList.toggle('hudx',v);layN=0;clearTimeout(hx);if(v)hx=setTimeout(()=>set(false),7000)};$('#info').addEventListener('click',()=>{if(TOUCH){audio();set(!document.body.classList.contains('hudx'))}});for(const id of['#bJ','#bC','#bS','#bMic'])$(id).addEventListener('click',()=>{if(TOUCH&&id!=='#bS'&&id!=='#bMic')set(false)})}
 act.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{act.setPointerCapture(e.pointerId)}catch(_){}actionDown();act.classList.add('on')});
 const actUp=()=>{actionUp();holdAny=false;act.classList.remove('on')};
 act.addEventListener('pointerup',actUp);act.addEventListener('pointercancel',actUp);
@@ -1798,7 +1820,7 @@ function hud(){
   const ws=whichShop();$('#zone').textContent=ws?SHOPS[ws].place:ZNAME[zoneAt(pl.x,pl.y)];
   {const b=[];if(save.buff.lure>0)b.push('Lure ×'+save.buff.lure);if(chumOn())b.push('Chum '+Math.ceil((save.buff.chum-Date.now())/60000)+'m');if(tide()>0)b.push('Tide +'+tide()*10+'%');$('#buffs').textContent=b.join(' · ')}
   $('#shells').textContent=save.shells.toLocaleString();$('#bucket').textContent=save.bucket.length+'/'+cap();$('#pearls').textContent=(save.pearls|0).toLocaleString();
-  {const l=level(),a=50*l*(l-1),b=50*l*(l+1);$('#lvl').textContent='Lv '+l;$('#xpb').firstChild.style.width=clamp(((save.xp||0)-a)/(b-a)*100,0,100)+'%';$('#cmb').textContent=combo>=2?'Combo ×'+combo+' · '+Math.ceil(comboT)+'s':'';const q=save.quest,cn=started?contracts().find(c=>!c.done):null;$('#quest').textContent=q?'Bottle quest: '+q.txt+' ('+q.have+'/'+q.need+')':cn?'Contract: '+cn.txt+' ('+cn.have+'/'+cn.need+')':'';
+  {const l=level(),a=50*l*(l-1),b=50*l*(l+1);$('#lvl').textContent='Lv '+l;$('#xpb').firstChild.style.width=clamp(((save.xp||0)-a)/(b-a)*100,0,100)+'%';$('#cmb').textContent=combo>=2?(TOUCH?'×'+combo+' '+Math.ceil(comboT)+'s':'Combo ×'+combo+' · '+Math.ceil(comboT)+'s'):'';$('#evt').classList.toggle('on',!!ev0.on);const q=save.quest,cn=started?contracts().find(c=>!c.done):null;$('#quest').textContent=q?'Bottle quest: '+q.txt+' ('+q.have+'/'+q.need+')':cn?'Contract: '+cn.txt+' ('+cn.have+'/'+cn.need+')':'';
     if(started&&!dlg.open&&fs.st==='idle'&&!anyModal()&&save.streak.day!==dayNo()){const dl=daily();if(dl.length)say(dl,null,save.cat.name||'You',COAT[save.cat.coat][1])}}
   if(rainG)rainG.gain.setTargetAtTime(raining()&&!muted?(snowing()?.05:.32):0,AC.currentTime,1.2);
   {const v=room&&room.voice;$('#bMic').hidden=!(started&&v&&v.ok);if(v)v.vol(pid=>{const o=pid&&peers.get(pid);if(!o||muted)return 0;if(inOff||o.off||inAr||o.ar||inHs||o.hs)return (inOff&&o.off)||(inAr&&o.ar)||(inHs&&o.hs&&o.hs[0]===inHs)?1:0;const k=clamp(1-(Math.hypot(o.x-pl.x,o.y-pl.y)-120)/700,0,1);return k*k})}
