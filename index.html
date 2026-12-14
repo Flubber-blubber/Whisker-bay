@@ -270,6 +270,8 @@ body.mob #top{gap:6px;top:calc(8px + env(safe-area-inset-top))}
   </div>
   <div id="cStyle"></div>
   <button class="btn" id="bPhoto" type="button">Photo mode (P)</button>
+  <button class="btn" id="bGfx" type="button" style="margin-top:8px">Graphics</button>
+  <small id="gfxMsg" style="display:block;margin-top:4px;color:#8a7a62"></small>
 </div></div>
 
 <div class="modal open" id="title"><div class="panel">
@@ -632,9 +634,13 @@ const camera=new T3.PerspectiveCamera(42,1,1,420);
 const hemi=new T3.HemisphereLight(0xeaf7ff,0x7f9c64,.85);scene.add(hemi);
 const sun=new T3.DirectionalLight(0xfff3dc,.9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:200});sun.shadow.bias=-.002;scene.add(sun,sun.target);
 let W=0,H=0;
+/* two graphics profiles: a light one for phones (30 fps, lower resolution, smaller shadows, fewer lamps) and the full one for PCs */
+const COARSE=matchMedia('(pointer:coarse)').matches;let gfxSet=0;try{gfxSet=+localStorage.getItem('whiskerbay.gfx')||0}catch(e){}
+const LITE=()=>gfxSet===1||(gfxSet===0&&COARSE);
+function applyGfx(){const n=LITE()?512:1024;if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}resize()}
 let qual=2,perfT=0,perfN=0;
-function resize(){W=innerWidth;H=innerHeight;R.setPixelRatio(clamp(640/Math.max(H,W*.6),.55,1)*Math.min(1.5,devicePixelRatio||1)*[.6,.8,1][qual]);R.setSize(W,H,false);camera.aspect=W/H;camera.fov=W<H?58:42;camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
+function resize(){W=innerWidth;H=innerHeight;R.setPixelRatio(clamp(640/Math.max(H,W*.6),.55,1)*Math.min(LITE()?1.15:1.5,devicePixelRatio||1)*[.6,.8,1][qual]);R.setSize(W,H,false);camera.aspect=W/H;camera.fov=W<H?58:42;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);applyGfx();
 
 const mats={};
 function mat(c,o){const k=c+'|'+JSON.stringify(o||{});return mats[k]||(mats[k]=new T3.MeshPhongMaterial(Object.assign({color:c,flatShading:true,shininess:0,specular:0},o)))}
@@ -662,7 +668,9 @@ const water=new T3.Mesh(wGeo,new T3.MeshPhongMaterial({vertexColors:true,flatSha
 let waveAmp=1,snowNow=false;
 const boatWave=(x,z)=>waveAmp*(.22*Math.sin(x*.18+T*1.1)+.18*Math.sin(z*.23-T*.9));
 const waveAt=(x,z)=>waveAmp*(.22*Math.sin(x*.18+T*1.1)+.18*Math.sin(z*.23-T*.9)+.1*Math.sin((x+z)*.4+T*2));
-function updWater(){for(let i=0;i<wPos.count;i++)wPos.setY(i,waveAt(wBase[i*2],wBase[i*2+1]));wPos.needsUpdate=true}
+const WNX=161,WNZ=146,WDX=WXS/160;
+function updWater(){const rg=(LITE()?115:150)*Math.max(1,camZ),cx=P(pl.x),cz=P(pl.y),i0=Math.max(0,Math.floor((cx-rg-WX0)/WDX)),i1=Math.min(WNX-1,Math.ceil((cx+rg-WX0)/WDX));
+  for(let r=0;r<WNZ;r++){const b=r*WNX;if(Math.abs(wBase[b*2+1]-cz)>rg)continue;for(let i=b+i0;i<=b+i1;i++)wPos.setY(i,waveAt(wBase[i*2],wBase[i*2+1]))}wPos.needsUpdate=true}
 
 /* islands */
 function faceColor(h,k){if(h>2.15)return k<.5?0x7cc46a:(k<.85?0x8bd076:0x6fb85e);if(h>1.1)return k<.5?0x9a7b55:0x8a6c49;if(h>.62)return 0xf0d79f;if(h>.25)return 0xe8cc92;if(h>-.2)return 0xd6b985;return 0xb89d6e}
@@ -1421,7 +1429,7 @@ function updLight(){
   mixHex(a.hs,b.hs,t,hemi.color);mixHex(a.hg,b.hg,t,hemi.groundColor);hemi.intensity=lerp(a.hi,b.hi,t)*(rn?.85:1);
   mixHex(a.sun,b.sun,t,sun.color);sun.intensity=lerp(a.si,b.si,t)*(rn?.45:1);
   lampMat.emissive.setHex(on?0xffc860:0x000000);for(let i=1;i<LAMPM.length;i++)LAMPM[i].emissiveIntensity=on?.9:0;
-  fireLight.intensity=on?1.6+Math.sin(T*13)*.3:0;shopLight.intensity=dockLight.intensity=on?1.1:0;lhLight.intensity=on?1:0;myLight.intensity=on?1.2:0;
+  fireLight.intensity=on?1.6+Math.sin(T*13)*.3:0;shopLight.intensity=dockLight.intensity=on?1.1:0;lhLight.intensity=on?1:0;myLight.intensity=on?1.2:0;{const v=!LITE()||(on&&Math.hypot(pl.x-1600,pl.y-1250)<1100);if(lhLight.visible!==v)lhLight.visible=fireLight.visible=shopLight.visible=dockLight.visible=v}
   beam.visible=on;beam.rotation.y=T*.6;{const ice=pl.x>3300;snowNow=snowing()||ice;waveAmp=rn&&!snowNow?1.5:1;rain.visible=rn||ice}rain.material.opacity=snowNow?.95:.6;
   {const fz=Math.max(1,camZ);scene.fog.near=(rn?45:70)*fz;scene.fog.far=(rn?130:165)*fz}
 }
@@ -1495,7 +1503,7 @@ const foundN=()=>Object.keys(save.log).filter(k=>FBY[k]).length;
 function myBig(){let b=null;for(const k in save.log){const sp=FBY[k];if(!sp||sp.r===4)continue;const v=save.log[k].best;if(!b||v>b[1])b=[k,v]}return b}
 function rodAngle(){switch(fs.st){case'charge':return .45-fs.p*1.5;case'fly':return lerp(-1,1.25,Math.min(1,fs.ft*1.6));case'reel':{const h=fs.R&&fs.R.holding;return 1-(h?.35:0)+Math.sin(T*14)*(h?.06:0)}case'wait':case'nibble':return 1.1;case'bite':return 1.15+Math.sin(T*30)*.05;case'show':return -.3;default:return .45}}
 function sendPresence(dt){
-  if(!room||!started)return;sendT-=dt;if(sendT>0)return;sendT=.1;
+  if(!room||!started)return;sendT-=dt;if(sendT>0)return;sendT=LITE()?.15:.1;
   const fishing=['wait','nibble','bite','reel'].includes(fs.st);
   const p={on:1,hz:hsCfg(),hs:inHs?[inHs,r1(hs.x),r1(hs.z),Math.round(hs.h*100)/100]:0,ar:inAr?[r1(ar.x),r1(ar.z),Math.round(ar.h*100)/100,ar.hp,ar.w,ar.score,ar.dead?3:ar.st]:0,as:inAr?ar.shots:0,ah:inAr?ar.hits:0,ad:inAr?ar.ad:0,ap:inAr?ar.ap:0,am:inAr?ar.mines.map(m=>[m.id,r1(m.x),r1(m.z)]):0,foot:onFoot?1:0,pk:onFoot?park.map(Math.round):0,off:inOff?1:0,wb:myWb,hk:save.hk||'',name:save.cat.name||'Sailor cat',fur:save.cat.fur,coat:save.cat.coat,boat:save.cat.boat,hat:save.cat.hat,bud:save.cat.bud|0,flag:save.cat.flag|0,lamp:save.cat.lamp|0,fig:save.cat.fig|0,trail:save.cat.trail|0,sail:save.cat.sail|0,lv:level(),note:save.note||'',emo:performance.now()<danceT?[myEmo,emoK]:0,sh:performance.now()<danceT&&emoK==='shanty'?mySh:0,fw:myFw&&Date.now()-myFw.ts<4000?myFw:null,gs:myGs&&Date.now()-myGs[0]<3000?myGs:0,xp:xOut(),mic:room&&room.voice&&room.voice.on?1:0,pres:save.pres|0,tok:myTok,gift:myGift,home:homeMask(),dby:dby.slot>=0?[dby.slot,dby.v]:null,boss:bs.slot>=0?[bs.slot,Math.round(bs.d)]:null,n:foundN(),big:myBig(),eng:save.up.boat,x:Math.round(pl.x),y:Math.round(pl.y),h:+pl.h.toFixed(2),st:fs.st,bx:fishing?Math.round(fs.bx):null,by:fishing?Math.round(fs.by):null,ra:+rodAngle().toFixed(2),dip:+(fs.dip||0).toFixed(2),hold:myHold,say:mySay};
   const s=JSON.stringify(p);if(s===lastSent)return;lastSent=s;room.presence(p).catch(()=>{});
@@ -1801,7 +1809,8 @@ function hud(){
   const s=m[fs.st]||m.idle;setAct(s[0]);setHint(dlg.open||!started||anyModal()?'':s[1]);
 }
 $('#bJ').addEventListener('click',()=>{audio();toggleJournal()});
-$('#bPhoto').addEventListener('click',()=>{audio();setPhoto(true)});$('#photoX').addEventListener('click',()=>setPhoto(false));
+$('#bPhoto').addEventListener('click',()=>{audio();setPhoto(true)});
+{const gl=()=>{$('#bGfx').textContent='Graphics: '+['Auto ('+(COARSE?'phone':'PC')+')','Battery saver','Full quality'][gfxSet];$('#gfxMsg').textContent=LITE()?'Battery saver: 30 frames a second, lower resolution and lighter effects. Keeps phones cooler.':'Full quality: smoothest motion and sharpest picture. Uses more battery.'};gl();$('#bGfx').addEventListener('click',()=>{audio();gfxSet=(gfxSet+1)%3;try{localStorage.setItem('whiskerbay.gfx',gfxSet)}catch(e){}qual=2;sun.castShadow=true;perfT=perfN=0;applyGfx();gl()})}$('#photoX').addEventListener('click',()=>setPhoto(false));
 $('#bC').addEventListener('click',()=>{audio();openCat()});
 $('#bShop').addEventListener('click',()=>{audio();openShop()});
 /* old handheld-radio voice: narrow band, a little crunch, squashed loudness */
@@ -1816,7 +1825,7 @@ function reelUI(){const el=$('#reel');if(fs.st!=='reel'){el.style.display='none'
 /* ---------- main loop ---------- */
 var layN=0;let last=0,topB=96,botH=104;
 function layout(){document.body.classList.toggle('talk',dlg.open);if(layN--> 0)return;layN=20;const a=$('#info').getBoundingClientRect(),b=$('#tools').getBoundingClientRect(),c=(TOUCH?$('#chatBtn'):$('#chat')).getBoundingClientRect(),d=$('#act').getBoundingClientRect();const tb=Math.round(Math.max(a.bottom,b.bottom)),bh=Math.round(H-Math.min(c.top||H,d.top||H));if(tb!==topB||bh!==botH){topB=tb;botH=bh;document.documentElement.style.setProperty('--topb',tb+'px');document.documentElement.style.setProperty('--both',bh+'px')}}
-function perf(dt){if(document.hidden)return;perfT+=dt;perfN++;if(perfT<3)return;const avg=perfT/perfN;perfT=0;perfN=0;if(avg>.034&&qual>0){qual--;sun.castShadow=false;resize()}}
+function perf(dt){if(document.hidden)return;perfT+=dt;perfN++;if(perfT<3)return;const avg=perfT/perfN;perfT=0;perfN=0;if(avg>(LITE()?.043:.034)&&qual>0){qual--;sun.castShadow=false;resize()}}
 const cmpA=document.getElementById('cmpA');let cmpL=null;
 /*X0*/
 /* ---------- extras: core ---------- */
@@ -2161,6 +2170,7 @@ let dlgoC=false;xUpd.push(()=>{const d=$('#dlg').classList.contains('open');if(d
 
 /*X1*/
 function frame(now){
+  if(LITE()&&last&&now-last<28){requestAnimationFrame(frame);return}
   const dt=Math.min(.05,(now-(last||now))/1000);last=now;T+=dt;
   if(started){updPlayer(dt);updFishing(dt);if(combo&&!dlg.open&&!anyModal()){comboT-=dt;if(comboT<=0)comboBreak()}}perf(dt);updShells();updMonkeys(dt);updDolphins(dt);updLeap(dt);updPirates(dt);updGun(dt);updBottles();updEvents(dt);updHome();updX(dt,now);
   updShadows(dt);updDlg(dt);sendPresence(dt);updWater();updLight();ensureMyRig();updCamera(dt);
